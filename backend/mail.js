@@ -74,20 +74,20 @@ const getElementVal = (id) => {
 };
 
 const buttonFormSent = () => {
-    formButton.innerText = "Message sent successfully! I will get in touch with you soon.";
+    formButton.innerText = t('form.sent');
     formButton.classList.remove('form-button');
     formButton.classList.add('form-sent');
     console.log("The form was sent successfully.");
     bellSFX.play();
     setTimeout(() => {
-        formButton.innerText = "Send Message";
+        formButton.innerText = t('form.send');
         formButton.classList.remove('form-sent');
         formButton.classList.add('form-button');
     }, 5000)  
 }
 
 const buttonFormError = () => {
-    formButton.innerText = "Please fill out all fields of the form before submitting!";
+    formButton.innerText = t('form.error');
     formButton.classList.remove('form-button');
     formButton.classList.add('form-error');
     formButton.classList.add('error-clicked')
@@ -99,7 +99,7 @@ const buttonFormError = () => {
     }
     
     setTimeout(() => {
-        formButton.innerText = "Send Message";
+        formButton.innerText = t('form.send');
         formButton.classList.remove('form-error');
         formButton.classList.add('form-button');
     }, 1000)
