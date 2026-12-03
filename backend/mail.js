@@ -9,23 +9,6 @@ const firebaseConfig = {
     appId: "1:187022137870:web:0d1525bae7ccbcefe4fa5f"
   };  
 
-  //initialize firebase 
-  firebase.initializeApp(firebaseConfig);
-
-
-// Autenticação anônima
-  firebase.auth().signInAnonymously()
-  .then(() => {
-        console.log('Authenticated anonymously successfully.');
-    })
-    .catch((error) => {
-        console.error('Error in anonymous authentication:', error);
-    });
-
-
-  //reference your database
-  var contactFormDB = firebase.database().ref('contactForm');
-
   document.getElementById('contactForm').addEventListener('submit', submitForm);
   const formButton = document.getElementById('form-button');
   const bellSFX =  new Audio('audio/bell_sfx.mp3');
@@ -43,30 +26,37 @@ const firebaseConfig = {
   function submitForm(e) {
     e.preventDefault();
     
-    var nameContent = getElementVal('nameId');
-    var emailContent = getElementVal('emailId');
-    var subjectContent = getElementVal('subjectId');
-    var messageContent = getElementVal('messageId');
+    var nameContent = getElementVal('nameId').trim();
+    var emailContent = getElementVal('emailId').trim();
+    var subjectContent = getElementVal('subjectId').trim();
+    var messageContent = getElementVal('messageId').trim();
 
     if (nameContent === "" || emailContent === "" || subjectContent === "" || messageContent === "") {        
             numberSFX();
             buttonFormError();
         } else {
-            saveMessages(nameContent, emailContent, subjectContent, messageContent);
-            buttonFormSent();
-            this.reset();
+            formButton.disabled = true; // um clique, uma mensagem
+            formButton.innerText = t('form.sending');
+            saveMessages(nameContent, emailContent, subjectContent, messageContent)
+                .then(() => { this.reset(); buttonFormSent(); })
+                .catch(() => buttonFormError('form.fail', 5000))
+                .finally(() => { formButton.disabled = false; });
         }
   };
 
+// o Firebase só é ligado quando alguém envia uma mensagem; sem resposta em 15 segundos, avisa que não foi
 const saveMessages = (nameContent, emailContent, subjectContent, messageContent) => {
-    var newContactForm = contactFormDB.push();
-
-    newContactForm.set({
-        name : nameContent,
-        email : emailContent,
-        subject : subjectContent,
-        message : messageContent
-    })
+    const enviar = async () => {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        await firebase.auth().signInAnonymously();
+        await firebase.database().ref('contactForm').push().set({
+            name : nameContent,
+            email : emailContent,
+            subject : subjectContent,
+            message : messageContent
+        });
+    };
+    return Promise.race([enviar(), new Promise((_, falhar) => setTimeout(falhar, 15000))]);
 }
 
 const getElementVal = (id) => {
@@ -77,7 +67,6 @@ const buttonFormSent = () => {
     formButton.innerText = t('form.sent');
     formButton.classList.remove('form-button');
     formButton.classList.add('form-sent');
-    console.log("The form was sent successfully.");
     bellSFX.play();
     setTimeout(() => {
         formButton.innerText = t('form.send');
@@ -86,12 +75,11 @@ const buttonFormSent = () => {
     }, 5000)  
 }
 
-const buttonFormError = () => {
-    formButton.innerText = t('form.error');
+const buttonFormError = (texto = 'form.error', tempo = 1000) => {
+    formButton.innerText = t(texto);
     formButton.classList.remove('form-button');
     formButton.classList.add('form-error');
     formButton.classList.add('error-clicked')
-    console.log("Error! Form not sent.")
     if (playSFX === 1) {
         hit1SFX.play();
     }  else {
@@ -102,17 +90,8 @@ const buttonFormError = () => {
         formButton.innerText = t('form.send');
         formButton.classList.remove('form-error');
         formButton.classList.add('form-button');
-    }, 1000)
+    }, tempo)
     setTimeout(() => {
         formButton.classList.remove('error-clicked')
     }, 150)
 }
-
-    
-    
-    
-
-
-
-
-

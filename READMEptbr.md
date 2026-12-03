@@ -10,7 +10,7 @@
 ### Front-end  
 - **HTML5** & **CSS3**: Estruturação e estilização de interfaces responsivas.  
 - **JavaScript**: Interatividade, manipulação de dados e integrações dinâmicas.  
-- **Tailwind CSS**: Estilização eficiente com classes utilitárias para designs modernos e consistentes.  
+- **WebGL** e **Web Audio API**: Fundo 3D em dithering que reage à música.  
 
 ### Back-end  
 - **Python**: Desenvolvimento de APIs e lógica de negócio com Flask/Django.  
@@ -29,7 +29,6 @@ Meu portfólio foi desenvolvido com foco em **experiência do usuário** e **per
 - **Interface Limpa**: Uso estratégico de espaços em branco, tipografia legível e paleta de cores harmoniosa.  
 - **Interatividade**: Animações suaves e microinterações para engajar os visitantes.  
 - **Otimização**: Carregamento rápido com compressão de imagens e código eficiente.  
-- **Tailwind CSS**: Agilidade no desenvolvimento graças à abordagem utility-first.  
 
 ---
 
