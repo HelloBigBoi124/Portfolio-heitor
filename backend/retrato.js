@@ -30,7 +30,7 @@
                     const s = document.createElement('span');
                     s.textContent = c;
                     s.className = `${estilo} ${lado}`;
-                    s.dataset.t = c;
+                    if (estilo === 'nome' && !lado) Site.brilhar(s);
                     anel.append(s);
                     return s;
                 });
@@ -46,6 +46,7 @@
         letras.forEach(([frente, avesso], i) => {
             const t = `translate(-50%, -50%) rotateY(${((ate + larguras[i] / 2) / soma * 360).toFixed(2)}deg) translateZ(${raio.toFixed(1)}px)`;
             frente.style.transform = t;
+            if (frente.lastElementChild) frente.lastElementChild.angulo = (ate + larguras[i] / 2) / soma * 2 * Math.PI;
             avesso.style.transform = `${t} rotateY(180deg) scaleX(-1)`;
             ate += larguras[i];
         });
@@ -86,8 +87,11 @@
 
     // ===== Frame =====
     const suave = (p) => 1 - Math.pow(1 - p, 3);
-    let giro = -20, antesY = 0;
+    let giro = -20, antesY = 0, posto = false;
     function posicionar(agora, dt) {
+        lados.forEach((l) => { l.style.transform = `translate3d(${(-e.mx * 12).toFixed(1)}px, ${(-e.my * 8).toFixed(1)}px, 0)`; });
+        if (posto && e.chega < 0.001) { antesY = e.y; return; } // a foto e o anel ainda estão embaixo da tela
+        posto = true;
         const t = agora / 1000, baixo = e.vh * 1.15; // distância até sair de baixo da tela
         const falta = 1 - suave(e.chega);
         const faltaAnel = 1 - suave(Math.min(1, Math.max(0, (e.chega - 0.4) / 0.6))); // o anel vem logo atrás
@@ -111,7 +115,6 @@
         anel.style.transform = `translate3d(0, ${(faltaAnel * baixo + Math.sin(t * 1.1 - 0.7) * 7).toFixed(1)}px, 0)`
             + ` rotateX(${(-11 - e.my * 6).toFixed(2)}deg) rotateZ(${(-6 + e.mx * 3).toFixed(2)}deg) rotateY(${giro.toFixed(2)}deg)`;
         foto.style.transform = `translate3d(${(-e.mx * 4).toFixed(2)}%, ${(-e.my * 3).toFixed(2)}%, 0) scale(1.1)`;
-        lados.forEach((l) => { l.style.transform = `translate3d(${(-e.mx * 12).toFixed(1)}px, ${(-e.my * 8).toFixed(1)}px, 0)`; });
     }
 
     if (Site.calmo) {
@@ -122,13 +125,20 @@
     const sobre = $('#about');
     let perto = true;
     new IntersectionObserver(([i]) => { perto = i.isIntersecting; }, { rootMargin: '20%' }).observe(sobre);
-    const nomes = document.getElementsByClassName('nome'); // "Heitor Janko" no início, no anel e no texto: brilha com a batida
-    let brilho = 0;
+    // "Heitor Janko" no início, no anel e no texto: brilha com a batida (só o que está na tela)
+    document.querySelectorAll('.hero .nome').forEach(Site.brilhar);
+    const grupos = [['#home', () => e.y < e.vh], ['#about', () => perto && e.chega > 0.001]]
+        .map(([s, aparece]) => ({ nomes: $(s).getElementsByClassName('brilho'), aparece }));
     Site.aoQuadro((agora, dt) => {
         if (perto) posicionar(agora, dt);
         else antesY = e.y;
-        if (brilho === e.glow || (!perto && e.y > e.vh)) return;
-        brilho = e.glow;
-        for (const el of nomes) el.style.setProperty('--brilho', brilho.toFixed(2));
+        const brilho = (Site.leve > 2 ? 0 : e.glow).toFixed(2);
+        for (const g of grupos) {
+            if (!g.aparece()) continue;
+            for (const el of g.nomes) {
+                if (el.valor === brilho || (el.angulo !== undefined && Math.cos(el.angulo + giro * Math.PI / 180) < -0.15)) continue; // letra do anel de costas
+                el.style.opacity = el.valor = brilho;
+            }
+        }
     });
 })();

@@ -7,7 +7,12 @@
     const Site = window.Site;
     const raiz = document.documentElement;
     const canvas = document.getElementById('fundo');
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    const opcoes = { alpha: false, antialias: false, powerPreference: 'high-performance' };
+    let gl = canvas.getContext('webgl2', { ...opcoes, failIfMajorPerformanceCaveat: true });
+    if (!gl) { // sem aceleração de vídeo: já começa no modo leve
+        gl = canvas.getContext('webgl2', opcoes);
+        Site.aliviar(3);
+    }
 
     if (!gl) {
         raiz.classList.add('sem-webgl'); // o CSS mostra um degradê no lugar
@@ -16,6 +21,7 @@
 
     // ===== Ajustes =====
     const PIXEL = 3;             // tamanho de cada pixel do dithering (px)
+    const MAX_PIXELS = 5.3e6;    // telas maiores que isso (4K, 5K) são desenhadas menores e ampliadas em pixels inteiros
     const RAIO_MOUSE = 150;      // tamanho máximo do círculo que o mouse limpa (px)
     const CRESCE = 0.22;         // quanto o círculo cresce a cada px que o mouse anda
     const ENCOLHE_MS = 650;      // parado, o círculo se fecha nesse ritmo
@@ -90,14 +96,14 @@
             gl_Position = vec4(w.xy * 2. * min(uRes.x, uRes.y) / uRes, 1.2727 * ww - .6818, ww);
         }`;
     const FS_CUBO = HEAD + `
-        in vec3 vNor; in vec2 vUv; in float vTom, vZ, vAlt; uniform float uBatida; out vec4 cor;
+        in vec3 vNor; in vec2 vUv; in float vTom, vZ, vAlt; uniform float uBatida, uLinha; out vec4 cor;
         void main() {
             vec3 n = normalize(vNor);
             float luz = max(dot(n, normalize(vec3(.6, .7, .4))), 0.);
             float l;
             if (vTom < 0.) { // cubos flutuantes
                 vec2 b = abs(vUv - .5) * 2.;
-                vec2 f = fwidth(vUv) * 2., q = smoothstep(1. - f * 3.4, 1. - f * 1.4, b);       // cada lado com a sua grossura: de perfil a linha não falha
+                vec2 f = fwidth(vUv) * 2. * uLinha, q = smoothstep(1. - f * 3.4, 1. - f * 1.4, b);       // cada lado com a sua grossura: de perfil a linha não falha
                 float quina = max(q.x, q.y);
                 l = .17 + luz * .42 + (vUv.x + vUv.y - 1.) * .09 + uBatida * .1 * luz;
                 l = mix(l, .95, quina);
@@ -223,7 +229,7 @@
     }
 
     // ===== Tamanhos e texturas =====
-    let W = 0, H = 0, dpr = 1, cena = null, qualidade = 1;
+    let W = 0, H = 0, dpr = 1, cena = null, nivel = 0, telaDpr = 0, mudou = true, linha = 1;
     let gw = 0, gh = 0, mascara = null;
     const texMascara = gl.createTexture();
     const amostras = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
@@ -233,7 +239,7 @@
             gl.deleteFramebuffer(cena.ms); gl.deleteFramebuffer(cena.fb); gl.deleteTexture(cena.tex);
             gl.deleteRenderbuffer(cena.cor); gl.deleteRenderbuffer(cena.prof);
         }
-        const w = Math.max(2, Math.round(W * qualidade)), h = Math.max(2, Math.round(H * qualidade));
+        const q = Site.leve > 2 ? 0.5 : 1, w = Math.max(2, Math.round(W * q)), h = Math.max(2, Math.round(H * q));
         const tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
@@ -252,10 +258,21 @@
         cena = { w, h, tex, fb, ms, cor, prof };
     }
 
+    new ResizeObserver(() => { mudou = true; }).observe(canvas);
     function redimensionar() {
-        const novoDpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.round(canvas.clientWidth * novoDpr), h = Math.round(canvas.clientHeight * novoDpr);
-        if (w === W && h === H && novoDpr === dpr) return;
+        const tela = window.devicePixelRatio || 1;
+        if (!mudou && tela === telaDpr && nivel === Site.leve) return; // medir o canvas a cada quadro forçaria o layout
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        let novoDpr = Math.min(tela, 2);
+        const menor = tela > 1 && (Site.leve > 0 || cw * ch * novoDpr * novoDpr > MAX_PIXELS);
+        if (menor) novoDpr = tela / Math.ceil(tela); // divisão inteira: cada ponto continua com o mesmo tamanho e nítido
+        const w = Math.round(cw * novoDpr), h = Math.round(ch * novoDpr);
+        const igual = w === W && h === H && novoDpr === dpr && nivel === Site.leve;
+        mudou = false; telaDpr = tela; nivel = Site.leve;
+        if (igual) return;
+        canvas.style.imageRendering = menor ? 'pixelated' : '';
+        particulas.length = 0;
+        linha = novoDpr / Math.min(tela, 2) * (Site.leve > 2 ? 0.5 : 1); // com menos pixels a linha dos cubos não engrossa
         dpr = novoDpr; W = canvas.width = w; H = canvas.height = h;
         const px = Math.round(PIXEL * dpr);
         gw = Math.ceil(W / px); gh = Math.ceil(H / px);
@@ -431,17 +448,14 @@
     }
 
     // ===== Frame =====
-    let lento = 0, frames = 0;
-    Site.aoQuadro((agora, dt) => {
+    let espera = 0;
+    Site.aoQuadro((agora, passou) => {
+        espera += passou;
+        if (espera < (Site.leve > 2 ? 30 : 10.5)) return; // em telas de 120 Hz o fundo fica em 60 quadros por segundo
+        const dt = espera;
+        espera = 0;
         redimensionar();
         const e = Site.estado, t = Site.calmo ? 20 : agora / 1000, px = Math.round(PIXEL * dpr);
-
-        // se a máquina não acompanha, baixa a resolução da cena (o dithering esconde a diferença)
-        frames++;
-        if (frames > 60 && dt < 200) {
-            lento = lento * 0.95 + (dt > 24 ? 1 : 0) * 0.05;
-            if (lento > 0.6 && qualidade > 0.5) { qualidade -= 0.25; lento = 0; frames = 0; montarCena(); }
-        }
 
         atualizarMascara(dt, px);
 
@@ -464,6 +478,7 @@
         usar(cubo);
         gl.uniform2f(cubo.u.uRes, cena.w, cena.h);
         gl.uniform1f(cubo.u.uBatida, e.glow);
+        gl.uniform1f(cubo.u.uLinha, linha);
         if (aberta) { posicionarCubos(t, e); desenhar(voando); }
         if (e.fim > 0.001) { posicionarMontanha(e); desenhar(montanha); }
 

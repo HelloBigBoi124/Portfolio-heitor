@@ -102,7 +102,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     gap: .6rem;
     min-height: 3rem;
     padding: .5rem 1.5rem;
-    background: rgb(var(--fundo-n) / .6);
+    background: rgb(var(--fundo-n) / var(--fosco, .6));
     line-height: 1.2;
     text-align: center;
     transition: background-color .2s ease, color .2s ease, transform .16s var(--sair);
@@ -115,6 +115,10 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
     .botao:hover { background: var(--forte); color: var(--fundo); }
     .botao.cheio:hover { background: var(--fundo); color: var(--tinta); }
 }
+
+/* modo leve: o vidro fica mais fechado no lugar do borrado */
+.sem-vidro { --nevoa: .88; --fosco: .88; }
+.sem-vidro :is(.vidro, .botao) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* ===== Fotos nas duas cores do site; a cor original aparece no projeto que está de frente ou com o mouse ===== */
 .foto { position: relative; isolation: isolate; overflow: hidden; background: rgb(var(--foto-n)); }
@@ -219,13 +223,13 @@ main, .encerramento { transition: opacity .25s ease; }
 .hero-nome { position: relative; }
 .hero-nome h1 { font-size: clamp(4.4rem, min(12vw, 19vh), 13rem); line-height: .84; letter-spacing: -.04em; }
 .hero .nome { display: inline-block; }
-.hero .nome::after { text-shadow: 0 0 .04em var(--forte), 0 0 .14em var(--meio), 0 0 .36em var(--meio); }
 .hero-nome p { position: absolute; top: 100%; margin-top: 2.6rem; font-size: clamp(1.2rem, 1.9vw, 1.75rem); } /* fora da conta: quem fica no centro é o nome */
 
 /* some quando a pessoa começa a rolar */
 .role { position: absolute; left: 50%; bottom: var(--margem); display: grid; justify-items: center; gap: .35rem; padding: .5rem 1rem; font-size: 1.15rem; white-space: nowrap; transform: translateX(-50%); transition: opacity .3s ease, visibility 0s .3s; }
 .role svg { width: 1.6rem; height: 1.6rem; animation: desce 1s ease-in-out infinite alternate; }
 .abrindo .role, .rolou .role { opacity: 0; visibility: hidden; }
+.rolou .role svg { animation-play-state: paused; } /* escondida, não gasta nada */
 .js:not(.abrindo, .rolou) .role { transition: opacity .8s ease 1.4s; }
 @keyframes desce { to { transform: translateY(7px); } }
 
@@ -326,8 +330,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bo
 .anel .avesso { opacity: .38; }
 .nome { position: relative; }
 .anel .nome { position: absolute; }
-.nome:not(.avesso)::after { content: attr(data-t); position: absolute; left: 0; top: 0; opacity: var(--brilho, 0); text-shadow: 0 0 .4em rgb(var(--meio-n) / .8), 0 0 .9em rgb(var(--meio-n) / .6); will-change: opacity; pointer-events: none; }
-.anel .nome:not(.avesso)::after { text-shadow: 0 0 .08em var(--forte), 0 0 .22em var(--meio), 0 0 .5em var(--meio); }
+.brilho::before { content: attr(data-t); }
+.brilho { position: absolute; left: 0; top: 0; opacity: 0; font-style: normal; text-shadow: 0 0 .4em rgb(var(--meio-n) / .8), 0 0 .9em rgb(var(--meio-n) / .6); will-change: opacity; pointer-events: none; }
+.anel .brilho { text-shadow: 0 0 .08em var(--forte), 0 0 .22em var(--meio), 0 0 .5em var(--meio); }
 .areas li { padding: 1.05rem 0; font-size: clamp(1.25rem, 1.7vw, 1.55rem); font-weight: 400; line-height: 1.2; }
 .areas li + li { border-top: 1px solid var(--linha); }
 

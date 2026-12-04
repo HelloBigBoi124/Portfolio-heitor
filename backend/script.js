@@ -6,7 +6,21 @@ const Site = window.Site = {
     estado: { y: 0, vh: window.innerHeight, telas: 1, mx: 0, my: 0, chega: 0, fim: 0, lift: 0, glow: 0 },
     som() {}, // audio.js troca por quem toca os efeitos
     quadros: [],
-    aoQuadro(fn) { this.quadros.push(fn); }
+    aoQuadro(fn) { this.quadros.push(fn); },
+    // modo leve, pra quem não acompanha: 1 = fundo com menos pixels | 2 = e vidro sem borrado | 3 = e sem brilho no nome, fundo a 30 quadros
+    leve: 0,
+    aliviar(nivel) {
+        this.leve = nivel;
+        document.documentElement.classList.toggle('sem-vidro', nivel > 1);
+    },
+    // o brilho do nome é um elemento à parte: na batida só a opacidade dele muda, sem redesenhar o texto
+    brilhar(el) {
+        const b = document.createElement('i');
+        b.className = 'brilho';
+        b.dataset.t = el.textContent;
+        b.setAttribute('aria-hidden', 'true');
+        el.append(b);
+    }
 };
 
 (() => {
@@ -92,8 +106,8 @@ const Site = window.Site = {
         $$('[data-letras]').forEach((el) => {
             const partes = el.textContent.split(' ').map((p) => {
                 const s = document.createElement('span');
-                s.textContent = s.dataset.t = p;
-                if (/^(Heitor|Janko)/.test(p)) s.className = 'nome';
+                s.textContent = p;
+                if (/^(Heitor|Janko)/.test(p)) { s.className = 'nome'; Site.brilhar(s); }
                 palavras.push({ el: s, o: -1 });
                 return s;
             });
@@ -166,6 +180,7 @@ const Site = window.Site = {
     const naTela = new Set();
     const vigia = new IntersectionObserver((itens) => {
         itens.forEach((i) => {
+            i.target.style.willChange = i.isIntersecting ? 'translate' : ''; // camada própria: pular não redesenha o texto e as sombras
             if (i.isIntersecting) naTela.add(i.target);
             else { naTela.delete(i.target); i.target.style.translate = ''; }
         });
@@ -438,7 +453,7 @@ const Site = window.Site = {
                 if (Math.abs(encaixa.para - encaixa.em) < 0.002) encaixa.em = encaixa.para;
                 levar(encaixa.em);
             }
-            const alvo = limitar(window.scrollY - topoProjetos, 0, sobra);
+            const alvo = limitar((encaixa ? window.scrollY : y) - topoProjetos, 0, sobra); // ler o scroll de novo custa caro
             x += (alvo - x) * (1 - Math.exp(-dt / 90));
             if (Math.abs(alvo - x) < 0.1 || encaixa || (dedo && dedo.gira && dedo.presa)) x = alvo; // colado no dedo
             if (encaixa && encaixa.em === encaixa.para) encaixa = null;
@@ -489,9 +504,36 @@ const Site = window.Site = {
         }
     });
 
+    // ===== Modo leve: a cada 2 segundos vê se a página está lenta e corta o que pesa, um nível por vez =====
+    const LENTO = 22; // ms por quadro (abaixo de uns 45 quadros por segundo)
+    let vigiando = false, quadros = 0, lentos = 0, soma = 0, comeco = 0;
+    document.addEventListener('abriu', () => setTimeout(() => { vigiando = Site.leve === 0; }, 3000));
+    function vigiar(ms) {
+        if (!vigiando || ms > 1000) return; // a aba estava escondida
+        quadros++; soma += ms;
+        if (ms > LENTO) lentos++;
+        if (soma < 2000) return;
+        const media = soma / quadros, lenta = lentos > quadros * 0.4;
+        quadros = lentos = soma = 0;
+        if (!lenta) return;
+        if (!comeco) comeco = media;
+        if (Site.leve < 3) return Site.aliviar(Site.leve + 1);
+        vigiando = false;
+        if ([comeco, media].every((m) => Math.abs(m - 33.3) < 1.5)) Site.aliviar(1); // cravado em 30 quadros do começo ao fim: é a economia de bateria do aparelho, então o visual volta
+    }
+
+    // fotos dos projetos: ficam prontas, uma por vez, antes de a pessoa chegar lá (senão dá um tranco na primeira passada)
+    const fotos = new IntersectionObserver(([i]) => {
+        if (!i.isIntersecting) return;
+        fotos.disconnect();
+        $$('img', trilho).reduce((antes, img) => antes.then(() => { img.loading = 'eager'; return img.decode(); }).catch(() => {}), Promise.resolve());
+    }, { rootMargin: '0px 0px 250% 0px' });
+    fotos.observe(projetos);
+
     let antes = performance.now();
     const loop = (agora) => {
         const dt = Math.min(100, agora - antes);
+        vigiar(agora - antes);
         antes = agora;
         for (const fn of Site.quadros) fn(agora, dt);
         requestAnimationFrame(loop);
