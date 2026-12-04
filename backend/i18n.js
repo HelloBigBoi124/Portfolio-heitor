@@ -69,6 +69,8 @@ const translations = {
         "p8.desc": "An interactive portfolio inspired by the Nintendo Wii menu, built with React and Vite, with an Express and Supabase backend.",
         "p9.title": "Audio Reactive Website",
         "p9.desc": "A website whose visuals react in real time to audio, built with React, Vite and Tailwind CSS.",
+        "p11.title": "This Portfolio",
+        "p11.desc": "The site you are on right now. The 3D background and the interface move to the beat of the music, all built without frameworks.",
 
         "p10.title": "EarthLens",
         "p10.desc": "A Python script that downloads CBERS-4A satellite images from INPE, Brazil's National Institute for Space Research, shrinks them and stores them in a MySQL database.",
@@ -184,6 +186,8 @@ const translations = {
         "p8.desc": "Um portfólio interativo inspirado no menu do Nintendo Wii, feito com React e Vite, com backend em Express e Supabase.",
         "p9.title": "Site Reativo a Áudio",
         "p9.desc": "Um site cujo visual reage ao áudio em tempo real, feito com React, Vite e Tailwind CSS.",
+        "p11.title": "Este Portfólio",
+        "p11.desc": "O site em que você está agora. O fundo 3D e a interface se movem na batida da música, tudo feito sem frameworks.",
 
         "p10.title": "EarthLens",
         "p10.desc": "Um script em Python que baixa imagens do satélite CBERS-4A, do INPE, reduz o tamanho delas e salva tudo em um banco de dados MySQL.",
