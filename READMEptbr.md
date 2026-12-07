@@ -9,7 +9,8 @@
 
 ### Front-end  
 - **HTML5** & **CSS3**: Estruturação e estilização de interfaces responsivas.  
-- **JavaScript**: Interatividade, manipulação de dados e integrações dinâmicas.  
+- **React** e **JavaScript**: Interface feita em componentes, interatividade e integrações dinâmicas.
+- **Vite**: Servidor de desenvolvimento e versão final do site.  
 - **WebGL** e **Web Audio API**: Fundo 3D em dithering que reage à música.  
 
 ### Back-end  
@@ -20,6 +21,14 @@
 - Git/GitHub: Controle de versão e colaboração em projetos.  
 - Figma: Prototipagem e design de interfaces.  
 - VSCode: Ambiente de desenvolvimento principal.  
+
+---
+
+## ▶️ Como rodar  
+```
+npm install
+npm run dev
+```
 
 ---
 
